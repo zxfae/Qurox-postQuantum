@@ -85,7 +85,8 @@ Fast enough for TLS-like handshakes.
 
 ## Compression
 
-Measured on a real hybrid signature (~2.5 KB uncompressed).
+Timings measured on a real hybrid signature, compressed in its JSON form (~9.1 KB).
+These figures cover speed only; for output sizes, see the README (section 3).
 
 | Algorithm | Compress | Decompress |
 |---|---|---|
