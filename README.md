@@ -1,6 +1,6 @@
 # qurox-pq
 
-![version](https://img.shields.io/badge/v0.2.0-blue)
+![version](https://img.shields.io/badge/v0.2.1-blue)
 [![Crates.io](https://img.shields.io/crates/v/qurox-pq.svg)](https://crates.io/crates/qurox-pq)
 [![Docs](https://docs.rs/qurox-pq/badge.svg)](https://docs.rs/qurox-pq)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
@@ -84,8 +84,21 @@ are provided for hybrid use and backward compatibility.
 | **SLH-DSA-SHA2-128f** | **32 B** | **64 B** | **17 088 B** |
 | **ML-KEM-768** | **1 184 B** | **2 400 B** | *(ciphertext: 1 088 B)* |
 
-Hybrid signatures combine ECDSA + ML-DSA — roughly **~2.5 KB** uncompressed.
-The built-in zstd / lz4 compression reduces this by **60–80%** in practice.
+Hybrid signatures combine ECDSA + ML-DSA: roughly **2.5 KB** of raw signature bytes.
+
+Signatures are high-entropy data, so compression cannot shrink the raw bytes
+in any meaningful way. Measured on v0.2.1 (average of 50 hybrid signatures):
+
+| Output | Size |
+|---|---|
+| Raw signature bytes (ECDSA + ML-DSA-44) | ~2.5 KB |
+| `sign()`: JSON-encoded signature | ~9.1 KB |
+| JSON signature compressed with LZ4 | ~6.6 KB (about 27% smaller than the JSON) |
+| `sign_compact()`: compressed signature, JSON-encoded | ~18.9 KB |
+
+Known issue: `sign_compact()` currently produces a larger output than `sign()`,
+because the compressed bytes are themselves encoded as JSON. A compact binary
+encoding is planned; until then, prefer `sign()` when size matters.
 
 ---
 
@@ -93,7 +106,7 @@ The built-in zstd / lz4 compression reduces this by **60–80%** in practice.
 
 ```toml
 [dependencies]
-qurox-pq = "0.2.0"
+qurox-pq = "0.2.1"
 ```
 
 ```rust
@@ -130,7 +143,7 @@ let signer = qurox::secure_signer()?;
 let sig = signer.sign(b"message")?;
 assert!(signer.verify(b"message", &sig)?);
 
-// Compressed hybrid — minimize bandwidth
+// Compressed hybrid (see the known issue in section 3: currently larger than `sign`)
 let signer = qurox::compact_signer()?;
 let sig = signer.sign_compact(b"message")?;   // zstd-compressed
 assert!(signer.verify_compact(b"message", &sig)?);
